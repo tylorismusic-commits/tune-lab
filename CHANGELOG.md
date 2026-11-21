@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- MIDI note control is now opt-in (a **MIDI** toggle, off by default).  Any
+  note arriving on the track used to switch the plug-in to Manual and retarget
+  it; it now ignores notes unless the toggle is on.
+
+## Unreleased
+
 - In-tune notes inside Tolerance now stay completely on the dry path; the
   shifter no longer chases vibrato just to keep up with its own smoothing.
 - Shifter gain is crossfaded in and out with an 8 ms ramp, and grains run on

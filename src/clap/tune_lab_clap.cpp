@@ -533,13 +533,14 @@ void applyEvents(Plugin* s, const clap_input_events_t* in) {
       }
     } else if (hdr->type == CLAP_EVENT_NOTE_ON) {
       const auto* n = reinterpret_cast<const clap_event_note_t*>(hdr);
-      if (n->velocity > 0.0) {
+      if (n->velocity > 0.0 && s->shared.get(P_MIDI_NOTE) > 0.5) {
         s->shared.set(P_NOTE, static_cast<double>(n->key));
         s->shared.set(P_MANUAL, 1.0);
       }
     } else if (hdr->type == CLAP_EVENT_MIDI) {
       const auto* m = reinterpret_cast<const clap_event_midi_t*>(hdr);
-      if ((m->data[0] & 0xf0) == 0x90 && m->data[2] > 0) {
+      if ((m->data[0] & 0xf0) == 0x90 && m->data[2] > 0 &&
+          s->shared.get(P_MIDI_NOTE) > 0.5) {
         s->shared.set(P_NOTE, static_cast<double>(m->data[1] & 0x7f));
         s->shared.set(P_MANUAL, 1.0);
       }

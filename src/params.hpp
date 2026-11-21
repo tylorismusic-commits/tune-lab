@@ -24,6 +24,8 @@ enum ParamId : uint32_t {
   P_MIX,
   P_OUTPUT,
   P_NOTE,
+  // Appended so existing indices and saved states keep their meaning.
+  P_MIDI_NOTE,
   P_COUNT
 };
 
@@ -95,6 +97,8 @@ inline constexpr ParamSpec kParamSpecs[P_COUNT] = {
      {}},
     {"note", "Target Note", "Manual", 0.0, 127.0, 60.0, true, false, false,
      nullptr, labels(kNoteLabels)},
+    {"midi_note", "MIDI Note", "Global", 0.0, 1.0, 0.0, true, false, true,
+     nullptr, {}},
 };
 
 class Shared {

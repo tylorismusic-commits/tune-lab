@@ -148,7 +148,8 @@ void run(LV2_Handle handle, uint32_t frames) {
     LV2_ATOM_SEQUENCE_FOREACH(p->midiIn, ev) {
       if (!ev || ev->body.type != p->midiEventType || ev->body.size < 3) continue;
       const uint8_t* msg = reinterpret_cast<const uint8_t*>(ev + 1);
-      if ((msg[0] & 0xf0) == 0x90 && msg[2] > 0) {
+      if ((msg[0] & 0xf0) == 0x90 && msg[2] > 0 &&
+          p->shared.get(tune::P_MIDI_NOTE) > 0.5) {
         p->shared.set(tune::P_NOTE, static_cast<double>(msg[1] & 0x7f));
         p->shared.set(tune::P_MANUAL, 1.0);
       }

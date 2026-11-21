@@ -170,6 +170,9 @@ void Panel::layout(const Shared& shared, const PanelState& state) {
   pill(P_MANUAL, 170, 96, 100, 30, "MANUAL", Kind::Button);
   widgets_.back().value = 1.0;
   pill(P_CORRECT, 288, 96, 92, 30, "CORRECT");
+  // MIDI note control is opt-in; otherwise any note on the track would drag
+  // the plug-in into Manual.
+  pill(P_MIDI_NOTE, 388, 96, 54, 30, "MIDI", Kind::Toggle);
   cycle(P_KEY, 450, 96, 120, 30);
   cycle(P_SCALE, 580, 96, 150, 30);
 
