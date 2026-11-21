@@ -1,0 +1,56 @@
+# Tune Lab — LV2 metadata
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix doap: <http://usefulinc.com/ns/doap#> .
+@prefix ui:   <http://lv2plug.in/ns/extensions/ui#> .
+@prefix atom: <http://lv2plug.in/ns/ext/atom#> .
+@prefix midi: <http://lv2plug.in/ns/ext/midi#> .
+
+<https://github.com/tylorismusic-commits/tune-lab>
+    a lv2:Plugin, doap:Project ;
+    doap:name "Tune Lab" ;
+    doap:description "Monophonic vocal tuner with real-time and manual modes." ;
+    lv2:binary <tune_lab.so> ;
+    lv2:reportsLatency true ;
+    ui:ui <https://github.com/tylorismusic-commits/tune-lab#ui> ;
+    lv2:port
+
+    [ a lv2:AudioPort, lv2:InputPort ; lv2:index 0 ; lv2:symbol "in_l" ; lv2:name "Input Left" ] ,
+    [ a lv2:AudioPort, lv2:InputPort ; lv2:index 1 ; lv2:symbol "in_r" ; lv2:name "Input Right" ] ,
+    [ a lv2:AudioPort, lv2:OutputPort ; lv2:index 2 ; lv2:symbol "out_l" ; lv2:name "Output Left" ] ,
+    [ a lv2:AudioPort, lv2:OutputPort ; lv2:index 3 ; lv2:symbol "out_r" ; lv2:name "Output Right" ] ,
+    [ a lv2:InputPort, lv2:ControlPort ; lv2:index 4 ; lv2:symbol "power" ; lv2:name "Power" ; lv2:default 1 ; lv2:minimum 0 ; lv2:maximum 1 ; lv2:integer true ; ] ,
+    [ a lv2:InputPort, lv2:ControlPort ; lv2:index 5 ; lv2:symbol "correct" ; lv2:name "Correct" ; lv2:default 1 ; lv2:minimum 0 ; lv2:maximum 1 ; lv2:integer true ; ] ,
+    [ a lv2:InputPort, lv2:ControlPort ; lv2:index 6 ; lv2:symbol "manual" ; lv2:name "Manual Note" ; lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ; lv2:integer true ; ] ,
+    [ a lv2:InputPort, lv2:ControlPort ; lv2:index 7 ; lv2:symbol "key" ; lv2:name "Key" ; lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 11 ; lv2:integer true ; lv2:scalePoint [ rdf:value 0 ; rdfs:label "C" ] , [ rdf:value 1 ; rdfs:label "C#" ] , [ rdf:value 2 ; rdfs:label "D" ] , [ rdf:value 3 ; rdfs:label "D#" ] , [ rdf:value 4 ; rdfs:label "E" ] , [ rdf:value 5 ; rdfs:label "F" ] , [ rdf:value 6 ; rdfs:label "F#" ] , [ rdf:value 7 ; rdfs:label "G" ] , [ rdf:value 8 ; rdfs:label "G#" ] , [ rdf:value 9 ; rdfs:label "A" ] , [ rdf:value 10 ; rdfs:label "A#" ] , [ rdf:value 11 ; rdfs:label "B" ] ; ] ,
+    [ a lv2:InputPort, lv2:ControlPort ; lv2:index 8 ; lv2:symbol "scale" ; lv2:name "Scale" ; lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 5 ; lv2:integer true ; lv2:scalePoint [ rdf:value 0 ; rdfs:label "Chromatic" ] , [ rdf:value 1 ; rdfs:label "Major" ] , [ rdf:value 2 ; rdfs:label "Minor" ] , [ rdf:value 3 ; rdfs:label "Harmonic Minor" ] , [ rdf:value 4 ; rdfs:label "Pentatonic Major" ] , [ rdf:value 5 ; rdfs:label "Pentatonic Minor" ] ; ] ,
+    [ a lv2:InputPort, lv2:ControlPort ; lv2:index 9 ; lv2:symbol "amount" ; lv2:name "Amount" ; lv2:default 100 ; lv2:minimum 0 ; lv2:maximum 100 ; ] ,
+    [ a lv2:InputPort, lv2:ControlPort ; lv2:index 10 ; lv2:symbol "retune" ; lv2:name "Retune" ; lv2:default 20 ; lv2:minimum 0 ; lv2:maximum 100 ; ] ,
+    [ a lv2:InputPort, lv2:ControlPort ; lv2:index 11 ; lv2:symbol "tolerance" ; lv2:name "Tolerance" ; lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 50 ; ] ,
+    [ a lv2:InputPort, lv2:ControlPort ; lv2:index 12 ; lv2:symbol "transpose" ; lv2:name "Transpose" ; lv2:default 0 ; lv2:minimum -12 ; lv2:maximum 12 ; lv2:integer true ; ] ,
+    [ a lv2:InputPort, lv2:ControlPort ; lv2:index 13 ; lv2:symbol "mix" ; lv2:name "Mix" ; lv2:default 100 ; lv2:minimum 0 ; lv2:maximum 100 ; ] ,
+    [ a lv2:InputPort, lv2:ControlPort ; lv2:index 14 ; lv2:symbol "output" ; lv2:name "Output" ; lv2:default 0 ; lv2:minimum -18 ; lv2:maximum 18 ; ] ,
+    [ a lv2:InputPort, lv2:ControlPort ; lv2:index 15 ; lv2:symbol "note" ; lv2:name "Target Note" ; lv2:default 60 ; lv2:minimum 0 ; lv2:maximum 127 ; lv2:integer true ; ] ,
+    [ a lv2:OutputPort, lv2:ControlPort ; lv2:index 16 ; lv2:symbol "in_peak_l" ; lv2:name "Input Peak Left" ; lv2:default 0 ] ,
+    [ a lv2:OutputPort, lv2:ControlPort ; lv2:index 17 ; lv2:symbol "in_peak_r" ; lv2:name "Input Peak Right" ; lv2:default 0 ] ,
+    [ a lv2:OutputPort, lv2:ControlPort ; lv2:index 18 ; lv2:symbol "out_peak_l" ; lv2:name "Output Peak Left" ; lv2:default 0 ] ,
+    [ a lv2:OutputPort, lv2:ControlPort ; lv2:index 19 ; lv2:symbol "out_peak_r" ; lv2:name "Output Peak Right" ; lv2:default 0 ] ,
+    [ a lv2:OutputPort, lv2:ControlPort ; lv2:index 20 ; lv2:symbol "in_peak" ; lv2:name "Input Peak" ; lv2:default 0 ] ,
+    [ a lv2:OutputPort, lv2:ControlPort ; lv2:index 21 ; lv2:symbol "out_peak" ; lv2:name "Output Peak" ; lv2:default 0 ] ,
+    [ a lv2:OutputPort, lv2:ControlPort ; lv2:index 22 ; lv2:symbol "detected_hz" ; lv2:name "Detected Hz" ; lv2:default 0 ] ,
+    [ a lv2:OutputPort, lv2:ControlPort ; lv2:index 23 ; lv2:symbol "detected_midi" ; lv2:name "Detected MIDI" ; lv2:default 0 ] ,
+    [ a lv2:OutputPort, lv2:ControlPort ; lv2:index 24 ; lv2:symbol "target_midi" ; lv2:name "Target MIDI" ; lv2:default 0 ] ,
+    [ a lv2:OutputPort, lv2:ControlPort ; lv2:index 25 ; lv2:symbol "cents" ; lv2:name "Cents" ; lv2:default 0 ] ,
+    [ a lv2:OutputPort, lv2:ControlPort ; lv2:index 26 ; lv2:symbol "confidence" ; lv2:name "Confidence" ; lv2:default 0 ] ,
+    [ a lv2:OutputPort, lv2:ControlPort ; lv2:index 27 ; lv2:symbol "correction" ; lv2:name "Correction Cents" ; lv2:default 0 ] ,
+    [ a lv2:OutputPort, lv2:ControlPort ; lv2:index 28 ; lv2:symbol "latency" ; lv2:name "Latency" ; lv2:default 0 ; lv2:designation lv2:latency ] ,
+    [ a lv2:InputPort, atom:AtomPort ; lv2:index 29 ; lv2:symbol "midi_in" ; lv2:name "MIDI In" ; atom:bufferType atom:Sequence ; atom:supports midi:MidiEvent ] .
+
+
+<https://github.com/tylorismusic-commits/tune-lab#ui>
+    a ui:X11UI ;
+    ui:binary <tune_lab_ui.so> ;
+    rdfs:label "Tune Lab UI" ;
+    lv2:requiredFeature ui:parent ;
+    lv2:optionalFeature ui:scaleFactor, ui:idleInterface ;
+    lv2:extensionData ui:idleInterface .

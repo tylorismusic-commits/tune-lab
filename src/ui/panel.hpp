@@ -1,16 +1,17 @@
-// Bleed Out — panel.hpp
+// Tune Lab — panel
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
 #include <cairo.h>
 
+#include <chrono>
 #include <string>
 #include <vector>
 
 #include "params.hpp"
 #include "user_presets.hpp"
 
-namespace bleed {
+namespace tune {
 
 constexpr int kPanelWidth = 1040;
 constexpr int kPanelHeight = 640;
@@ -34,12 +35,17 @@ struct PanelState {
   float inLevelR = -120.0f;
   float outLevelL = -120.0f;
   float outLevelR = -120.0f;
-  float grDb = 0.0f;
-  float detectorDb = -120.0f;
-  float gate = 1.0f;
-  bool ghostActive = false;
-  float scopeIn[Shared::kScopeSize] = {};
-  float scopeGate[Shared::kScopeSize] = {};
+  float detectedMidi = -1.0f;
+  float targetMidi = -1.0f;
+  float cents = 0.0f;
+  float confidence = 0.0f;
+  float correctionCents = 0.0f;
+  bool active = false;
+  bool unpitched = false;
+  int editParam = -1;
+  std::string editText;
+  float pitchHistory[kScopeSize] = {};
+  int pitchHead = 0;
 };
 
 class Panel {
@@ -101,15 +107,7 @@ public:
   std::vector<WidgetRect> widgetRects() const;
 
 private:
-  enum class Kind {
-    Knob,
-    Power,
-    DrumTab,
-    Pill,
-    Button,
-    Toggle,
-    Ghost,
-  };
+  enum class Kind { Knob, Power, Button, Toggle, Choice, Key, Cycle };
 
   struct Widget {
     Kind kind = Kind::Knob;
@@ -120,31 +118,32 @@ private:
     double w = 0.0;
     double h = 0.0;
     double r = 0.0;
-    double scaleRadius = 1.44;
     int steps = 0;
     const char* label = "";
     std::vector<const char*> scale;
-    bool labelBelow = false;
-    std::vector<const char*> buttonText;
   };
 
   void layout(const Shared& shared, const PanelState& state);
   void drawHeader(cairo_t* cr, const Shared& shared,
                   const PanelState& state) const;
-  void drawBody(cairo_t* cr, int drum) const;
-  void drawScope(cairo_t* cr, const Shared& shared,
-                 const PanelState& state) const;
+  void drawBody(cairo_t* cr, const Shared& shared,
+                const PanelState& state) const;
+  void drawPitchDisplay(cairo_t* cr, const Shared& shared,
+                        const PanelState& state) const;
+  void drawKeyboard(cairo_t* cr, const Shared& shared,
+                    const PanelState& state) const;
   void drawLevelMeter(cairo_t* cr, double x, double y, double w, double h,
                       double dbL, double dbR, double minDb, double maxDb,
                       bool labelsRight) const;
   void drawWidget(cairo_t* cr, const Widget& w, const Shared& shared,
-                  const PanelState& state, int drum) const;
-  void drawKnob(cairo_t* cr, const Widget& w, double value, int drum) const;
-  void drawButton(cairo_t* cr, const Widget& w, bool lit, int drum) const;
-  void drawToggle(cairo_t* cr, const Widget& w, bool on, int drum) const;
-  void drawPill(cairo_t* cr, const Widget& w, bool on, int drum) const;
-  void drawGhost(cairo_t* cr, const Widget& w, bool on, int drum) const;
+                  const PanelState& state) const;
+  void drawKnob(cairo_t* cr, const Widget& w, const Shared& shared, double value) const;
+  void drawPill(cairo_t* cr, const Widget& w, bool on) const;
   void drawTextEntry(cairo_t* cr, const Shared& shared) const;
+  void drawDropdown(cairo_t* cr, const Shared& shared) const;
+  const Widget* findCycleWidget(uint32_t param) const;
+  bool dropdownRect(double& rx, double& ry, double& rw, double& rh,
+                    int& count) const;
   void text(cairo_t* cr, const char* s, double x, double y, double size,
             int align, double r, double g, double b) const;
   bool hitWidget(const Widget& w, double x, double y) const;
@@ -161,6 +160,10 @@ private:
   double lastClickTime_ = 0.0;
   static constexpr double kDoubleClickMs = 400.0;
 
+  uint32_t dropdownParam_ = 0;
+  double hoverX_ = -1.0;
+  double hoverY_ = -1.0;
+
   bool editing_ = false;
   uint32_t editParam_ = 0;
   std::string editText_;
@@ -176,4 +179,4 @@ private:
   cairo_font_face_t* fallbackFont_ = nullptr;
 };
 
-} // namespace bleed
+} // namespace tune

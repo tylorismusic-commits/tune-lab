@@ -1,11 +1,11 @@
 # Maintainer: tylor <tylorismusic@users.noreply.github.com>
-pkgname=bleed-out
+pkgname=tune-lab
 pkgver=0.1.0
 _tag=0.1.0-alpha.1
 pkgrel=1
-pkgdesc="Multiband de-bleed gate for drums (CLAP + LV2)"
+pkgdesc="Monophonic vocal tuner (CLAP + LV2)"
 arch=('x86_64')
-url="https://github.com/tylorismusic-commits/bleed-out"
+url="https://github.com/tylorismusic-commits/tune-lab"
 license=('GPL-3.0-or-later')
 depends=('cairo' 'freetype2' 'libx11' 'lv2')
 makedepends=('cmake' 'pkgconf' 'lilv' 'libxtst' 'xorg-server-xvfb')

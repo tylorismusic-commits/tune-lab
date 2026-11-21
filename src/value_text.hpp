@@ -1,4 +1,4 @@
-// Bleed Out — typed parameter values
+// Tune Lab — typed parameter values
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
@@ -12,7 +12,7 @@
 
 #include "params.hpp"
 
-namespace bleed {
+namespace tune {
 
 inline std::string lowerText(std::string s) {
   for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
@@ -35,29 +35,20 @@ inline std::string formatParamValue(const Shared&, uint32_t id, double value) {
   }
   char buf[64];
   if (s.toggled) return value > 0.5 ? "On" : "Off";
-  if (id == P_GHOST_NOTE || id == P_GHOST_CC) {
-    std::snprintf(buf, sizeof(buf), "%.0f", value);
-    return buf;
-  }
   if (s.unit && std::strcmp(s.unit, "dB") == 0) {
     std::snprintf(buf, sizeof(buf), "%+.1f dB", value);
-    return buf;
-  }
-  if (s.unit && std::strcmp(s.unit, "ms") == 0) {
+  } else if (s.unit && std::strcmp(s.unit, "ms") == 0) {
     std::snprintf(buf, sizeof(buf), "%.1f ms", value);
-    return buf;
-  }
-  if (s.unit && std::strcmp(s.unit, "%") == 0) {
+  } else if (s.unit && std::strcmp(s.unit, "%") == 0) {
     std::snprintf(buf, sizeof(buf), "%.0f%%", value);
-    return buf;
+  } else if (s.unit && std::strcmp(s.unit, "ct") == 0) {
+    std::snprintf(buf, sizeof(buf), "%.0f ct", value);
+  } else if (s.unit && std::strcmp(s.unit, "st") == 0) {
+    std::snprintf(buf, sizeof(buf), "%+.0f st", value);
+  } else {
+    std::snprintf(buf, sizeof(buf), "%.2f", value);
   }
-  std::snprintf(buf, sizeof(buf), "%.2f", value);
   return buf;
-}
-
-inline std::string formatEditValue(const Shared& shared, uint32_t id,
-                                   double value) {
-  return formatParamValue(shared, id, value);
 }
 
 inline bool parseParamValue(const Shared&, uint32_t id,
@@ -74,11 +65,10 @@ inline bool parseParamValue(const Shared&, uint32_t id,
   if (text == "on" || text == "true" || text == "yes") { *out = 1.0; return true; }
   if (text == "off" || text == "false" || text == "no") { *out = 0.0; return true; }
   char* end = nullptr;
-  double v = std::strtod(text.c_str(), &end);
+  const double v = std::strtod(text.c_str(), &end);
   if (end == text.c_str()) return false;
-  v = std::min(std::max(v, s.min), s.max);
-  *out = v;
+  *out = std::min(std::max(v, s.min), s.max);
   return true;
 }
 
-} // namespace bleed
+} // namespace tune

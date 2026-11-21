@@ -1,4 +1,4 @@
-// Bleed Out — user preset files
+// Tune Lab — user preset files
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
@@ -14,9 +14,9 @@
 
 #include "params.hpp"
 
-namespace bleed {
+namespace tune {
 
-inline constexpr const char* kUserPresetExt = ".bleed-out";
+inline constexpr const char* kUserPresetExt = ".tunelab";
 
 struct UserPreset {
   std::string name;
@@ -33,14 +33,14 @@ inline std::filesystem::path userPresetDir() {
     base = home && *home ? std::filesystem::path(home) / ".config"
                          : std::filesystem::path(".");
   }
-  return base / "BleedOut" / "presets";
+  return base / "TuneLab" / "presets";
 }
 
 inline std::filesystem::path userPresetExportDir() {
   const char* home = std::getenv("HOME");
   const std::filesystem::path base =
       home && *home ? std::filesystem::path(home) : std::filesystem::path(".");
-  return base / "Documents" / "Bleed Out Presets";
+  return base / "Documents" / "Tune Lab Presets";
 }
 
 inline std::string sanitizePresetName(const std::string& raw) {
@@ -91,7 +91,7 @@ inline bool readUserPresetFile(const std::filesystem::path& path,
   if (!in) return false;
   std::string header;
   std::getline(in, header);
-  if (header.rfind("BleedOutPreset ", 0) != 0) return false;
+  if (header.rfind("TuneLabPreset ", 0) != 0) return false;
 
   preset = UserPreset{};
   preset.values.assign(P_COUNT, 0.0);
@@ -138,7 +138,7 @@ inline bool writeUserPreset(const std::filesystem::path& dir,
       dir / (name + std::string(kUserPresetExt) + ".tmp");
   std::ofstream out(tempPath, std::ios::trunc);
   if (!out) return false;
-  out << "BleedOutPreset 1\n";
+  out << "TuneLabPreset 1\n";
   out << "name " << name << "\n";
   out.precision(17);
   for (uint32_t i = 0; i < values.size() && i < P_COUNT; ++i) {
@@ -214,4 +214,4 @@ inline std::vector<UserPreset> loadUserPresets(
   return out;
 }
 
-} // namespace bleed
+} // namespace tune

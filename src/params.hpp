@@ -1,4 +1,4 @@
-// Bleed Out — params.hpp
+// Tune Lab — parameters
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
@@ -9,21 +9,21 @@
 
 #include "dsp/controls.hpp"
 
-namespace bleed {
+namespace tune {
 
 enum ParamId : uint32_t {
   P_POWER = 0,
-  P_BYPASS,
-  P_INPUT,
+  P_CORRECT,
+  P_MANUAL,
+  P_KEY,
+  P_SCALE,
+  P_AMOUNT,
+  P_RETUNE,
+  P_TOLERANCE,
+  P_TRANSPOSE,
+  P_MIX,
   P_OUTPUT,
-  P_DRUM,
-  P_GATE_ON,
-  P_THRESHOLD,
-  P_DEBLEED,
-  P_GHOST_MODE,
-  P_GHOST,
-  P_GHOST_NOTE,
-  P_GHOST_CC,
+  P_NOTE,
   P_COUNT
 };
 
@@ -51,66 +51,80 @@ struct ParamSpec {
   Labels labels;
 };
 
-inline constexpr const char* kDrumLabels[] = {"Kick", "Snare", "Tom", "Hat",
-                                              "Ride", "Room", "OH", "Bus"};
+inline constexpr const char* kKeyLabels[] = {"C",  "C#", "D",  "D#", "E",  "F",
+                                             "F#", "G",  "G#", "A",  "A#", "B"};
+inline constexpr const char* kScaleLabels[] = {
+    "Chromatic", "Major", "Minor", "Harmonic Minor", "Pentatonic Major",
+    "Pentatonic Minor"};
+inline constexpr const char* kNoteLabels[] = {
+    "C-1", "C#-1", "D-1", "D#-1", "E-1", "F-1", "F#-1", "G-1", "G#-1", "A-1",
+    "A#-1", "B-1", "C0",  "C#0",  "D0",  "D#0",  "E0",  "F0",  "F#0",  "G0",
+    "G#0", "A0",  "A#0",  "B0",  "C1",  "C#1",  "D1",  "D#1",  "E1",  "F1",
+    "F#1", "G1",  "G#1",  "A1",  "A#1",  "B1",  "C2",  "C#2",  "D2",  "D#2",
+    "E2",  "F2",  "F#2",  "G2",  "G#2",  "A2",  "A#2",  "B2",  "C3",  "C#3",
+    "D3",  "D#3",  "E3",  "F3",  "F#3",  "G3",  "G#3",  "A3",  "A#3",  "B3",
+    "C4",  "C#4",  "D4",  "D#4",  "E4",  "F4",  "F#4",  "G4",  "G#4",  "A4",
+    "A#4", "B4",  "C5",  "C#5",  "D5",  "D#5",  "E5",  "F5",  "F#5",  "G5",
+    "G#5", "A5",  "A#5",  "B5",  "C6",  "C#6",  "D6",  "D#6",  "E6",  "F6",
+    "F#6", "G6",  "G#6",  "A6",  "A#6",  "B6",  "C7",  "C#7",  "D7",  "D#7",
+    "E7",  "F7",  "F#7",  "G7",  "G#7",  "A7",  "A#7",  "B7",  "C8",  "C#8",
+    "D8",  "D#8",  "E8",  "F8",  "F#8",  "G8",  "G#8",  "A8",  "A#8",  "B8",
+    "C9",  "C#9",  "D9",  "D#9",  "E9",  "F9",  "F#9",  "G9",  "G#9",  "A9",
+    "A#9", "B9"};
 
 inline constexpr ParamSpec kParamSpecs[P_COUNT] = {
     {"power", "Power", "Global", 0.0, 1.0, 1.0, true, false, true, nullptr, {}},
-    {"bypass", "Bypass", "Global", 0.0, 1.0, 0.0, true, false, true, nullptr, {}},
-    {"input", "Input", "Global", -18.0, 18.0, 0.0, false, false, false, "dB", {}},
-    {"output", "Output", "Global", -18.0, 18.0, 0.0, false, false, false, "dB", {}},
-
-    {"drum", "Drum", "Profile", 0.0, 7.0, 0.0, true, false, false, nullptr,
-     labels(kDrumLabels)},
-
-    {"gate_on", "Gate On", "Gate", 0.0, 1.0, 1.0, true, false, true, nullptr, {}},
-    {"threshold", "Threshold", "Gate", -60.0, 0.0, -30.0, false, false, false,
-     "dB", {}},
-    {"debleed", "DeBleed", "Gate", 0.0, 100.0, 70.0, false, false, false, "%",
+    {"correct", "Correct", "Global", 0.0, 1.0, 1.0, true, false, true, nullptr,
      {}},
-
-    {"ghost_mode", "Ghost Mode", "Ghost", 0.0, 1.0, 0.0, true, false, true,
+    {"manual", "Manual Note", "Global", 0.0, 1.0, 0.0, true, false, true,
      nullptr, {}},
-    {"ghost", "Ghost", "Ghost", 0.0, 100.0, 75.0, false, false, false, "%", {}},
-    {"ghost_note", "Ghost Note", "MIDI", 0.0, 127.0, 38.0, true, false, false,
-     nullptr, {}},
-    {"ghost_cc", "Ghost CC", "MIDI", 0.0, 127.0, 74.0, true, false, false,
-     nullptr, {}},
+    {"key", "Key", "Tuning", 0.0, 11.0, 0.0, true, false, false, nullptr,
+     labels(kKeyLabels)},
+    {"scale", "Scale", "Tuning", 0.0, 5.0, 0.0, true, false, false, nullptr,
+     labels(kScaleLabels)},
+    {"amount", "Amount", "Tuning", 0.0, 100.0, 100.0, false, false, false, "%",
+     {}},
+    {"retune", "Retune", "Tuning", 0.0, 100.0, 40.0, false, false, false, "ms",
+     {}},
+    {"tolerance", "Tolerance", "Tuning", 0.0, 50.0, 0.0, false, false, false,
+     "ct", {}},
+    {"transpose", "Transpose", "Tuning", -12.0, 12.0, 0.0, true, false, false,
+     "st", {}},
+    {"mix", "Mix", "Output", 0.0, 100.0, 100.0, false, false, false, "%", {}},
+    {"output", "Output", "Output", -18.0, 18.0, 0.0, false, false, false, "dB",
+     {}},
+    {"note", "Target Note", "Manual", 0.0, 127.0, 60.0, true, false, false,
+     nullptr, labels(kNoteLabels)},
 };
-
-static_assert(sizeof(kParamSpecs) / sizeof(kParamSpecs[0]) == P_COUNT,
-              "kParamSpecs must cover every parameter id");
 
 class Shared {
 public:
-  static constexpr int kScopeSize = 128;
-
   Shared() {
     for (uint32_t p = 0; p < P_COUNT; ++p) {
       values_[p].store(kParamSpecs[p].def, std::memory_order_relaxed);
       dirty_[p].store(false, std::memory_order_relaxed);
     }
-    inPeakDb.store(-120.0f);
-    outPeakDb.store(-120.0f);
     inPeakLDb.store(-120.0f);
     inPeakRDb.store(-120.0f);
     outPeakLDb.store(-120.0f);
     outPeakRDb.store(-120.0f);
-    grDb.store(0.0f);
-    detectorDb.store(-120.0f);
-    gate.store(1.0f);
-    ghostActive.store(false);
+    inPeakDb.store(-120.0f);
+    outPeakDb.store(-120.0f);
+    detectedHz.store(0.0f);
+    detectedMidi.store(-1.0f);
+    unpitched.store(0);
+    targetMidi.store(-1.0f);
+    cents.store(0.0f);
+    confidence.store(0.0f);
+    correctionCents.store(0.0f);
+    note.store(-1);
+    for (auto& v : scopePitch) v.store(-1.0f);
     scopeHead.store(0);
-    for (int i = 0; i < kScopeSize; ++i) {
-      scopeIn[i].store(-120.0f);
-      scopeGate[i].store(0.0f);
-    }
   }
 
   double get(uint32_t p) const noexcept {
     return values_[p].load(std::memory_order_relaxed);
   }
-
   void set(uint32_t p, double v) noexcept {
     if (!std::isfinite(v)) return;
     const ParamSpec& s = kParamSpecs[p];
@@ -119,7 +133,6 @@ public:
     values_[p].store(v, std::memory_order_relaxed);
     dirty_[p].store(true, std::memory_order_release);
   }
-
   void setFromHost(uint32_t p, double v) noexcept {
     if (!std::isfinite(v)) return;
     const ParamSpec& s = kParamSpecs[p];
@@ -127,15 +140,12 @@ public:
     if (s.stepped) v = static_cast<double>(static_cast<int>(v + (v >= 0 ? 0.5 : -0.5)));
     values_[p].store(v, std::memory_order_relaxed);
   }
-
   bool takeDirty(uint32_t p) noexcept {
     return dirty_[p].exchange(false, std::memory_order_acquire);
   }
-
   bool isDirty(uint32_t p) const noexcept {
     return dirty_[p].load(std::memory_order_acquire);
   }
-
   bool anyDirty() const noexcept {
     for (uint32_t p = 0; p < P_COUNT; ++p) {
       if (dirty_[p].load(std::memory_order_acquire)) return true;
@@ -143,19 +153,13 @@ public:
     return false;
   }
 
-  uint32_t takeGhostTrigger() noexcept {
-    return midiGhostTrigger.exchange(0, std::memory_order_acq_rel);
-  }
-
+  std::atomic<float> inPeakLDb, inPeakRDb, outPeakLDb, outPeakRDb;
   std::atomic<float> inPeakDb, outPeakDb;
-  std::atomic<float> inPeakLDb, inPeakRDb;
-  std::atomic<float> outPeakLDb, outPeakRDb;
-  std::atomic<float> grDb, detectorDb, gate;
-  std::atomic<bool> ghostActive;
-  std::atomic<uint32_t> midiGhostTrigger{0};
-  std::atomic<float> midiGhostVelocity{1.0f};
-  std::atomic<float> scopeIn[kScopeSize];
-  std::atomic<float> scopeGate[kScopeSize];
+  std::atomic<float> detectedHz, detectedMidi, targetMidi, cents, confidence;
+  std::atomic<float> correctionCents;
+  std::atomic<int> note;
+  std::atomic<int> unpitched;
+  std::atomic<float> scopePitch[kScopeSize];
   std::atomic<int> scopeHead;
 
 private:
@@ -163,31 +167,21 @@ private:
   std::atomic<bool> dirty_[P_COUNT];
 };
 
-inline void applyDrumDefaults(Shared& s, int drum) noexcept {
-  drum = std::clamp(drum, 0, kDrumCount - 1);
-  // Use set() so the host sees the profile change and does not overwrite it
-  // with its cached parameter values.
-  s.set(P_THRESHOLD, kProfiles[drum].thresholdDb);
-  s.set(P_DEBLEED, kProfiles[drum].deBleed);
-}
-
-inline Controls controlsFrom(Shared& s) noexcept {
+inline Controls controlsFrom(const Shared& s) noexcept {
   Controls c;
-  c.drum = static_cast<int>(s.get(P_DRUM) + 0.5);
   c.power = s.get(P_POWER) > 0.5;
-  c.bypass = s.get(P_BYPASS) > 0.5;
-  c.inputDb = static_cast<float>(s.get(P_INPUT));
+  c.correct = s.get(P_CORRECT) > 0.5;
+  c.manual = s.get(P_MANUAL) > 0.5;
+  c.key = static_cast<int>(s.get(P_KEY) + 0.5);
+  c.scale = static_cast<int>(s.get(P_SCALE) + 0.5);
+  c.amount = static_cast<float>(s.get(P_AMOUNT));
+  c.retuneMs = static_cast<float>(s.get(P_RETUNE));
+  c.toleranceCents = static_cast<float>(s.get(P_TOLERANCE));
+  c.transpose = static_cast<int>(s.get(P_TRANSPOSE) + 0.5);
+  c.mix = static_cast<float>(s.get(P_MIX));
   c.outputDb = static_cast<float>(s.get(P_OUTPUT));
-  c.gateOn = s.get(P_GATE_ON) > 0.5;
-  c.thresholdDb = static_cast<float>(s.get(P_THRESHOLD));
-  c.deBleed = static_cast<float>(s.get(P_DEBLEED));
-  c.ghostMode = s.get(P_GHOST_MODE) > 0.5;
-  c.ghost = static_cast<float>(s.get(P_GHOST));
-  c.ghostNote = static_cast<int>(s.get(P_GHOST_NOTE) + 0.5);
-  c.ghostCc = static_cast<int>(s.get(P_GHOST_CC) + 0.5);
-  c.ghostTrigger = static_cast<int>(s.takeGhostTrigger());
-  c.ghostVelocity = s.midiGhostVelocity.load(std::memory_order_relaxed);
+  c.note = static_cast<int>(s.get(P_NOTE) + 0.5);
   return c;
 }
 
-} // namespace bleed
+} // namespace tune

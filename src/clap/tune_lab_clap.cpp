@@ -1,4 +1,4 @@
-// Bleed Out — CLAP plugin
+// Tune Lab — CLAP plugin
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <clap/all.h>
@@ -30,12 +30,12 @@
 #include "ui/panel.hpp"
 #include "ui/xdnd.hpp"
 
-namespace bleed {
+namespace tune {
 namespace {
 
-// Set BLEED_DEBUG=1 to trace the editor thread to /tmp/bleedout-ui.log.
+// Set TUNE_DEBUG=1 to trace the editor thread to /tmp/tunelab-ui.log.
 bool debugOn() {
-  static const bool on = std::getenv("BLEED_DEBUG") != nullptr;
+  static const bool on = std::getenv("TUNE_DEBUG") != nullptr;
   return on;
 }
 
@@ -43,7 +43,7 @@ void dbg(const char* fmt, ...) {
   if (!debugOn()) {
     return;
   }
-  FILE* f = std::fopen("/tmp/bleedout-ui.log", "a");
+  FILE* f = std::fopen("/tmp/tunelab-ui.log", "a");
   if (!f) {
     return;
   }
@@ -55,8 +55,8 @@ void dbg(const char* fmt, ...) {
   std::fclose(f);
 }
 
-constexpr const char* kPluginId = "com.tylorismusic.bleedout";
-constexpr const char* kPluginName = "Bleed Out";
+constexpr const char* kPluginId = "com.tylorismusic.tunelab";
+constexpr const char* kPluginName = "Tune Lab";
 constexpr const char* kVendor = "tylorismusic";
 
 std::string bundleResourceDir() {
@@ -67,9 +67,9 @@ std::string bundleResourceDir() {
     if (slash != std::string::npos) {
       path = path.substr(0, slash);
     }
-    return path + "/BleedOut.resources";
+    return path + "/TuneLab.resources";
   }
-  return "BleedOut.resources";
+  return "TuneLab.resources";
 }
 
 // ---------------------------------------------------------------------------
@@ -373,11 +373,11 @@ const clap_plugin_descriptor_t kDescriptor = {
     kPluginId,
     kPluginName,
     kVendor,
-    "https://github.com/tylorismusic-commits/bleed-out",
+    "https://github.com/tylorismusic-commits/tune-lab",
     "",
     "",
     kVersion,
-    "Multiband de-bleed gate for drums with ghost-note mode and MIDI control.",
+    "Monophonic vocal tuner with real-time and manual correction.",
     nullptr,
 };
 
@@ -472,32 +472,15 @@ void applyEvents(Plugin* s, const clap_input_events_t* in) {
       }
     } else if (hdr->type == CLAP_EVENT_NOTE_ON) {
       const auto* n = reinterpret_cast<const clap_event_note_t*>(hdr);
-      const int ghostNote = static_cast<int>(s->shared.get(P_GHOST_NOTE) + 0.5);
-      if (n->key == ghostNote && std::isfinite(n->velocity) &&
-          n->velocity > 0.0) {
-        s->shared.midiGhostVelocity.store(
-            std::clamp(static_cast<float>(n->velocity), 0.0f, 1.0f),
-            std::memory_order_relaxed);
-        s->shared.midiGhostTrigger.fetch_add(1, std::memory_order_relaxed);
+      if (n->velocity > 0.0) {
+        s->shared.set(P_NOTE, static_cast<double>(n->key));
+        s->shared.set(P_MANUAL, 1.0);
       }
     } else if (hdr->type == CLAP_EVENT_MIDI) {
       const auto* m = reinterpret_cast<const clap_event_midi_t*>(hdr);
-      const int status = m->data[0] & 0xf0;
-      if (status == 0x90 && m->data[2] > 0) {
-        const int ghostNote = static_cast<int>(s->shared.get(P_GHOST_NOTE) + 0.5);
-        if (m->data[1] == ghostNote) {
-          s->shared.midiGhostVelocity.store(
-              static_cast<float>(m->data[2]) / 127.0f,
-              std::memory_order_relaxed);
-          s->shared.midiGhostTrigger.fetch_add(1, std::memory_order_relaxed);
-        }
-      } else if (status == 0xb0) {
-        const int ghostCc = static_cast<int>(s->shared.get(P_GHOST_CC) + 0.5);
-        if (m->data[1] == ghostCc) {
-          s->shared.midiGhostVelocity.store(
-              static_cast<float>(m->data[2]) / 127.0f,
-              std::memory_order_relaxed);
-        }
+      if ((m->data[0] & 0xf0) == 0x90 && m->data[2] > 0) {
+        s->shared.set(P_NOTE, static_cast<double>(m->data[1] & 0x7f));
+        s->shared.set(P_MANUAL, 1.0);
       }
     }
   }
@@ -545,32 +528,93 @@ const clap_plugin_params_t kParamsExt = {
 
 // --- State ------------------------------------------------------------------
 
+constexpr uint32_t kStateMagic = 0x544C4232u; // TLB2
+constexpr uint32_t kStateVersion = 2;
+
 bool stateSave(const clap_plugin_t* p, const clap_ostream_t* stream) {
   Plugin* s = self(p);
+  const uint32_t header[4] = {kStateMagic, kStateVersion, P_COUNT, 0};
   double values[P_COUNT];
   for (uint32_t i = 0; i < P_COUNT; ++i) {
     values[i] = s->shared.get(i);
   }
   const double scale = s->editor.scale();
-  const int64_t written = stream->write(stream, values, sizeof(values));
-  const int64_t writtenScale = stream->write(stream, &scale, sizeof(scale));
-  return written == static_cast<int64_t>(sizeof(values)) &&
-         writtenScale == static_cast<int64_t>(sizeof(scale));
+  if (stream->write(stream, header, sizeof(header)) !=
+      static_cast<int64_t>(sizeof(header))) {
+    return false;
+  }
+  if (stream->write(stream, values, sizeof(values)) !=
+      static_cast<int64_t>(sizeof(values))) {
+    return false;
+  }
+  return stream->write(stream, &scale, sizeof(scale)) ==
+         static_cast<int64_t>(sizeof(scale));
+}
+
+void resetToDefaults(Plugin* s) {
+  for (uint32_t i = 0; i < P_COUNT; ++i) {
+    // Mark dirty so the host refreshes its cached values, otherwise REAPER
+    // can resend the old project values and undo the migration.
+    s->shared.set(i, kParamSpecs[i].def);
+  }
 }
 
 bool stateLoad(const clap_plugin_t* p, const clap_istream_t* stream) {
   Plugin* s = self(p);
+  uint32_t header[4] = {};
+  const int64_t gotHeader = stream->read(stream, header, sizeof(header));
+  if (gotHeader != static_cast<int64_t>(sizeof(header)) ||
+      header[0] != kStateMagic || header[1] != kStateVersion ||
+      header[2] != P_COUNT) {
+    // Old unversioned states are a raw array of doubles.  Keep the values
+    // that still make sense (notably Key and Scale) but force Amount to the
+    // real default: the old scaffold's layout put an unrelated value there,
+    // and a zero Amount is exactly what made Tune Lab appear not to tune.
+    double legacy[P_COUNT] = {};
+    std::memcpy(legacy, header, sizeof(header));
+    const int64_t rest = static_cast<int64_t>(sizeof(legacy) - sizeof(header));
+    if (rest > 0 &&
+        stream->read(stream, reinterpret_cast<char*>(legacy) + sizeof(header),
+                     rest) == rest) {
+      bool plausible = true;
+      for (uint32_t i = 0; i < P_COUNT; ++i) {
+        const ParamSpec& spec = kParamSpecs[i];
+        if (!std::isfinite(legacy[i]) || legacy[i] < spec.min - 0.01 ||
+            legacy[i] > spec.max + 0.01) {
+          plausible = false;
+          break;
+        }
+      }
+      if (plausible) {
+        for (uint32_t i = 0; i < P_COUNT; ++i) {
+          s->shared.set(i, legacy[i]);
+        }
+        s->shared.set(P_AMOUNT, kParamSpecs[P_AMOUNT].def);
+        double scale = 0.0;
+        if (stream->read(stream, &scale, sizeof(scale)) ==
+                static_cast<int64_t>(sizeof(scale)) &&
+            scale > 0.0) {
+          s->editor.resize(scale);
+        }
+        return true;
+      }
+    }
+    resetToDefaults(s);
+    return true;
+  }
   double values[P_COUNT];
-  const int64_t got = stream->read(stream, values, sizeof(values));
-  if (got != static_cast<int64_t>(sizeof(values))) {
+  if (stream->read(stream, values, sizeof(values)) !=
+      static_cast<int64_t>(sizeof(values))) {
+    resetToDefaults(s);
     return false;
   }
   for (uint32_t i = 0; i < P_COUNT; ++i) {
-    s->shared.setFromHost(i, values[i]);
+    s->shared.set(i, values[i]);
   }
-  // The UI scale is optional, so states saved before it still load.
+  // The UI scale is optional.
   double scale = 0.0;
-  if (stream->read(stream, &scale, sizeof(scale)) == static_cast<int64_t>(sizeof(scale)) &&
+  if (stream->read(stream, &scale, sizeof(scale)) ==
+          static_cast<int64_t>(sizeof(scale)) &&
       scale > 0.0) {
     s->editor.resize(scale);
   }
@@ -777,7 +821,7 @@ clap_process_status pluginProcess(const clap_plugin_t* p, const clap_process_t* 
     std::memcpy(right, inR, frames * sizeof(float));
   }
 
-  s->engine.setControls(controlsFrom(s->shared), 0.0f, false);
+  s->engine.setControls(controlsFrom(s->shared));
 
   s->engine.process(left, right, static_cast<int>(frames), s->meters);
 
@@ -787,16 +831,16 @@ clap_process_status pluginProcess(const clap_plugin_t* p, const clap_process_t* 
   s->shared.inPeakRDb.store(s->meters.inPeakRDb, std::memory_order_relaxed);
   s->shared.outPeakLDb.store(s->meters.outPeakLDb, std::memory_order_relaxed);
   s->shared.outPeakRDb.store(s->meters.outPeakRDb, std::memory_order_relaxed);
-  s->shared.grDb.store(s->meters.grDb, std::memory_order_relaxed);
-  s->shared.detectorDb.store(s->meters.detectorDb, std::memory_order_relaxed);
-  s->shared.gate.store(s->meters.gate, std::memory_order_relaxed);
-  s->shared.ghostActive.store(s->meters.ghostActive, std::memory_order_relaxed);
-  const int head = s->shared.scopeHead.load(std::memory_order_relaxed) &
-                   (Shared::kScopeSize - 1);
-  s->shared.scopeIn[head].store(s->meters.inPeakDb, std::memory_order_relaxed);
-  s->shared.scopeGate[head].store(s->meters.gate, std::memory_order_relaxed);
-  s->shared.scopeHead.store((head + 1) & (Shared::kScopeSize - 1),
-                            std::memory_order_relaxed);
+  s->shared.detectedHz.store(s->meters.detectedHz, std::memory_order_relaxed);
+  s->shared.detectedMidi.store(s->meters.detectedMidi, std::memory_order_relaxed);
+  s->shared.targetMidi.store(s->meters.targetMidi, std::memory_order_relaxed);
+  s->shared.cents.store(s->meters.cents, std::memory_order_relaxed);
+  s->shared.confidence.store(s->meters.confidence, std::memory_order_relaxed);
+  s->shared.correctionCents.store(s->meters.correctionCents,
+                                  std::memory_order_relaxed);
+  s->shared.note.store(s->meters.note, std::memory_order_relaxed);
+  s->shared.unpitched.store(s->meters.unpitched ? 1 : 0, std::memory_order_relaxed);
+  s->engine.publishScope(s->shared);
   return CLAP_PROCESS_CONTINUE;
 }
 
@@ -886,11 +930,11 @@ const void* entryGetFactory(const char* factoryId) {
 }
 
 } // namespace
-} // namespace bleed
+} // namespace tune
 
 extern "C" CLAP_EXPORT const clap_plugin_entry_t clap_entry = {
     CLAP_VERSION,
-    bleed::entryInit,
-    bleed::entryDeinit,
-    bleed::entryGetFactory,
+    tune::entryInit,
+    tune::entryDeinit,
+    tune::entryGetFactory,
 };

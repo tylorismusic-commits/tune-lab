@@ -1,35 +1,52 @@
 # Changelog
 
-## 0.1.0-alpha.4 — 2026-11-19
+## Unreleased
 
-- User preset bank: save, rename, duplicate, delete, export and drag-drop
-  import, alongside the factory presets.
-- Preset files live in `~/.config/BleedOut/presets` and export to
-  `~/Documents/Bleed Out Presets`.
+- In-tune notes inside Tolerance now stay completely on the dry path; the
+  shifter no longer chases vibrato just to keep up with its own smoothing.
+- Shifter gain is crossfaded in and out with an 8 ms ramp, and grains run on
+  a fractional lattice, removing the water-drop warbling.  The granular path
+  stays primed while dry, so corrected notes keep their attack.
+- The octave/subharmonic check now also tests simple ratios (2/3, 3/2, 4/3,
+  3/4, 5/4, 4/5), which catches the fifth/subharmonic locks that a pure
+  integer check missed.
+- Added a proper 4th-order anti-aliasing filter before the 4x decimation.
+  The old one-pole filter left enough energy above 6 kHz to fold back into
+  the pitch range and create spurious high notes on bright/compressed vocals.
+- Added onset settling: a new note after silence is left dry until the
+  analysis window is full, instead of reporting a low, unrelated pitch for
+  the first 100 ms.
+- A median-of-five, 4-8 frame change confirmation and a 53 ms gap hold keep
+  held, noisy notes on one pitch and reject short harmonic excursions.
+- Weak-periodicity frames (fry screams, heavy distortion, noise) are left
+  dry instead of being run through the granular shifter, and the granular
+  wet fades to dry when its overlap correlation is poor.
+- Kept the 12-cent note-name hysteresis.  Auto correction is capped at six
+  semitones and manual at one octave; anything larger is treated as a
+  detection error and left dry.
+- Low-confidence frames hold the current note instead of pulling the tuner.
+- Defaults are now Retune 40 ms / Tolerance 10 ct for a more natural first
+  impression; the Natural preset remains the gentlest starting point.
+- In/out meters reset each block and now follow the signal.
+- Old project states migrate Key/Scale and force Amount back to 100.
 
-## 0.1.0-alpha.3 — 2026-11-18
+## 0.1.0-alpha.1 — internal prototype
 
-- MIDI ghost note/CC no longer writes the Ghost amount parameter, so the knob
-  stays where the user set it.
-- MIDI velocity now scales the ghost window separately; the Ghost knob remains
-  the amount control.
-- Added a regression test for velocity-scaled ghost windows.
-
-## 0.1.0-alpha.1 — public alpha — 2026-11-17
-
-- First working Bleed Out prototype: CLAP + LV2, 1040×640 Comp Suite-style
-  panel, widened meters and a compact three-knob layout.
-- Drum selector: Kick, Snare, Tom, Hat, Ride, Room, OH, Bus.
-- Three-knob workflow: Threshold, DeBleed and Ghost. Reduction, decay, attack,
-  hold, hysteresis, EQ and saturation are automated by the drum profile.
-- De-bleed sidechain gates the high band from the drum body with its own
-  one-shot hold/release, so it closes during the hit as well as between hits.
-  Measured 34 dB bleed cut between hits and 13 dB during the hit after the
-  attack, with body and attack unchanged.
-- Ghost-note mode with a Pac-Man-style ghost icon, automatable Ghost amount,
-  MIDI CC control and MIDI note-triggered ghost windows. Ghost mode opens the
-  de-bleed high band so ghost notes keep their top end.
-- Scope, gate envelope, GR and ghost indicators.
-- Factory presets, including Ghost Notes.
-- DSP, panel, layout, geometry and TTL tests, including a de-bleed efficacy
-  regression test.
+- Monophonic tuner with YIN-style detection, octave-jump confirmation, a
+  relative noise gate and an HPS harmonic check for subharmonic rejection.
+- Pitch-synchronous granular shifter with WSOLA overlap alignment.
+- Amount zero bypasses the granular path and returns the delayed dry signal.
+- CLAP state is versioned; incompatible old states reset to defaults.
+- In/out meters are per-block instead of latching the loudest peak.
+- Fractional grain resampling, a phase-locked analysis grid and local peak
+  refinement for stable pitch across the full shift range.
+- Manual target-note mode with keyboard and MIDI note input.
+- Live pitch display, target note, cents and confidence.
+- LIVE / MANUAL, CORRECT, key, scale, amount, retune, tolerance, transpose,
+  mix and output controls.
+- Internal factory presets for natural, pop, hard-tune and manual use.
+- Bypass keeps the reported latency instead of dropping the delay.
+- Scope history is drawn in the correct time order.
+- Regression tests for a looped instrument phrase and latency-compensated
+  bypass.
+- Offline quality harnesses for synthetic tones and raw vocal files.

@@ -1,96 +1,65 @@
-// Bleed Out — presets.hpp
+// Tune Lab — factory presets
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include <cstddef>
+#include <array>
+#include <initializer_list>
+#include <vector>
 
 #include "params.hpp"
 
-namespace bleed {
-
-struct PresetValue {
-  int param;
-  double value;
-};
+namespace tune {
 
 struct Preset {
-  const char* category;
-  const char* name;
-  int drum;
-  const PresetValue* values;
-  int count;
+  const char* name = "";
+  const char* category = "";
+  const char* blurb = "";
+  std::array<float, P_COUNT> values{};
 };
 
-#define PV(p, v) {static_cast<int>(p), (v)}
-
-inline constexpr PresetValue kInit[] = {
-    PV(P_POWER, 1), PV(P_BYPASS, 0), PV(P_INPUT, 0), PV(P_OUTPUT, 0),
-    PV(P_DRUM, 0), PV(P_GATE_ON, 1), PV(P_THRESHOLD, -30),
-    PV(P_DEBLEED, 70), PV(P_GHOST_MODE, 0), PV(P_GHOST, 75),
-    PV(P_GHOST_NOTE, 38), PV(P_GHOST_CC, 74)};
-
-inline constexpr PresetValue kKickTight[] = {
-    PV(P_POWER, 1), PV(P_DRUM, 0), PV(P_GATE_ON, 1), PV(P_THRESHOLD, -28),
-    PV(P_DEBLEED, 75), PV(P_GHOST_MODE, 0), PV(P_GHOST, 50)};
-
-inline constexpr PresetValue kKickBody[] = {
-    PV(P_POWER, 1), PV(P_DRUM, 0), PV(P_GATE_ON, 1), PV(P_THRESHOLD, -34),
-    PV(P_DEBLEED, 55), PV(P_GHOST_MODE, 0), PV(P_GHOST, 50)};
-
-inline constexpr PresetValue kSnareTight[] = {
-    PV(P_POWER, 1), PV(P_DRUM, 1), PV(P_GATE_ON, 1), PV(P_THRESHOLD, -30),
-    PV(P_DEBLEED, 85), PV(P_GHOST_MODE, 0), PV(P_GHOST, 50)};
-
-inline constexpr PresetValue kSnareNatural[] = {
-    PV(P_POWER, 1), PV(P_DRUM, 1), PV(P_GATE_ON, 1), PV(P_THRESHOLD, -36),
-    PV(P_DEBLEED, 55), PV(P_GHOST_MODE, 0), PV(P_GHOST, 50)};
-
-inline constexpr PresetValue kGhostNotes[] = {
-    PV(P_POWER, 1), PV(P_DRUM, 1), PV(P_GATE_ON, 1), PV(P_THRESHOLD, -28),
-    PV(P_DEBLEED, 80), PV(P_GHOST_MODE, 1), PV(P_GHOST, 75),
-    PV(P_GHOST_NOTE, 38), PV(P_GHOST_CC, 74)};
-
-inline constexpr PresetValue kTomRoom[] = {
-    PV(P_POWER, 1), PV(P_DRUM, 2), PV(P_GATE_ON, 1), PV(P_THRESHOLD, -34),
-    PV(P_DEBLEED, 55), PV(P_GHOST_MODE, 0), PV(P_GHOST, 50)};
-
-inline constexpr PresetValue kHatTight[] = {
-    PV(P_POWER, 1), PV(P_DRUM, 3), PV(P_GATE_ON, 1), PV(P_THRESHOLD, -34),
-    PV(P_DEBLEED, 30), PV(P_GHOST_MODE, 0), PV(P_GHOST, 50)};
-
-inline constexpr PresetValue kRideNatural[] = {
-    PV(P_POWER, 1), PV(P_DRUM, 4), PV(P_GATE_ON, 1), PV(P_THRESHOLD, -38),
-    PV(P_DEBLEED, 20), PV(P_GHOST_MODE, 0), PV(P_GHOST, 50)};
-
-inline constexpr PresetValue kRoomGlue[] = {
-    PV(P_POWER, 1), PV(P_DRUM, 5), PV(P_GATE_ON, 1), PV(P_THRESHOLD, -38),
-    PV(P_DEBLEED, 15), PV(P_GHOST_MODE, 0), PV(P_GHOST, 50)};
-
-inline constexpr PresetValue kOhWide[] = {
-    PV(P_POWER, 1), PV(P_DRUM, 6), PV(P_GATE_ON, 1), PV(P_THRESHOLD, -40),
-    PV(P_DEBLEED, 10), PV(P_GHOST_MODE, 0), PV(P_GHOST, 50)};
-
-inline constexpr PresetValue kBusGlue[] = {
-    PV(P_POWER, 1), PV(P_DRUM, 7), PV(P_GATE_ON, 1), PV(P_THRESHOLD, -42),
-    PV(P_DEBLEED, 0), PV(P_GHOST_MODE, 0), PV(P_GHOST, 50)};
-
-#undef PV
-
-inline constexpr Preset kPresets[] = {
-    {"Init", "Init", 0, kInit, static_cast<int>(sizeof(kInit) / sizeof(kInit[0]))},
-    {"Kick", "Kick — Tight", 0, kKickTight, static_cast<int>(sizeof(kKickTight) / sizeof(kKickTight[0]))},
-    {"Kick", "Kick — Body", 0, kKickBody, static_cast<int>(sizeof(kKickBody) / sizeof(kKickBody[0]))},
-    {"Snare", "Snare — Tight", 1, kSnareTight, static_cast<int>(sizeof(kSnareTight) / sizeof(kSnareTight[0]))},
-    {"Snare", "Snare — Natural", 1, kSnareNatural, static_cast<int>(sizeof(kSnareNatural) / sizeof(kSnareNatural[0]))},
-    {"Snare", "Ghost Notes", 1, kGhostNotes, static_cast<int>(sizeof(kGhostNotes) / sizeof(kGhostNotes[0]))},
-    {"Toms", "Tom — Room", 2, kTomRoom, static_cast<int>(sizeof(kTomRoom) / sizeof(kTomRoom[0]))},
-    {"Hats", "Hat — Tight", 3, kHatTight, static_cast<int>(sizeof(kHatTight) / sizeof(kHatTight[0]))},
-    {"Ride", "Ride — Natural", 4, kRideNatural, static_cast<int>(sizeof(kRideNatural) / sizeof(kRideNatural[0]))},
-    {"Room", "Room — Glue", 5, kRoomGlue, static_cast<int>(sizeof(kRoomGlue) / sizeof(kRoomGlue[0]))},
-    {"Overheads", "OH — Wide", 6, kOhWide, static_cast<int>(sizeof(kOhWide) / sizeof(kOhWide[0]))},
-    {"Bus", "Bus — Glue", 7, kBusGlue, static_cast<int>(sizeof(kBusGlue) / sizeof(kBusGlue[0]))},
+struct PresetValue {
+  int param = -1;
+  float value = 0.0f;
 };
 
-inline constexpr int kPresetCount = static_cast<int>(sizeof(kPresets) / sizeof(kPresets[0]));
+inline Preset makePreset(const char* name, const char* category,
+                         const char* blurb,
+                         std::initializer_list<PresetValue> overrides) {
+  Preset p;
+  p.name = name;
+  p.category = category;
+  p.blurb = blurb;
+  for (uint32_t i = 0; i < P_COUNT; ++i) {
+    p.values[i] = static_cast<float>(kParamSpecs[i].def);
+  }
+  for (const PresetValue& v : overrides) {
+    if (v.param >= 0 && v.param < static_cast<int>(P_COUNT)) {
+      p.values[v.param] = v.value;
+    }
+  }
+  return p;
+}
 
-} // namespace bleed
+#define V(p, x) PresetValue { static_cast<int>(p), static_cast<float>(x) }
+
+inline const std::vector<Preset>& factoryPresets() {
+  static const std::vector<Preset> presets = {
+      makePreset("Natural", "Real-Time", "Gentle scale correction with a relaxed retune.", {V(P_AMOUNT, 65), V(P_RETUNE, 32), V(P_TOLERANCE, 8)}),
+      makePreset("Pop Tight", "Real-Time", "Modern pop tuning with a fast but musical retune.", {V(P_KEY, 0), V(P_SCALE, 1), V(P_AMOUNT, 100), V(P_RETUNE, 12), V(P_TOLERANCE, 0)}),
+      makePreset("Modern Pop", "Real-Time", "Bright pop correction with a little tolerance for vibrato.", {V(P_KEY, 9), V(P_SCALE, 1), V(P_AMOUNT, 92), V(P_RETUNE, 20), V(P_TOLERANCE, 4)}),
+      makePreset("Hard Tune", "Real-Time", "Instant correction for the obvious effect.", {V(P_SCALE, 0), V(P_AMOUNT, 100), V(P_RETUNE, 0), V(P_TOLERANCE, 0)}),
+      makePreset("Metal Lead", "Real-Time", "Fast chromatic correction for aggressive cleans.", {V(P_SCALE, 0), V(P_AMOUNT, 100), V(P_RETUNE, 5), V(P_MIX, 100)}),
+      makePreset("Rap Talk", "Real-Time", "Light correction that keeps speech movement.", {V(P_AMOUNT, 35), V(P_RETUNE, 45), V(P_TOLERANCE, 12)}),
+      makePreset("Ballad", "Real-Time", "Slow, transparent correction for long notes.", {V(P_KEY, 2), V(P_SCALE, 2), V(P_AMOUNT, 75), V(P_RETUNE, 50), V(P_TOLERANCE, 10)}),
+      makePreset("Chromatic", "Real-Time", "Snap to the nearest semitone with no key.", {V(P_SCALE, 0), V(P_AMOUNT, 100), V(P_RETUNE, 0)}),
+      makePreset("Manual A4", "Manual", "Manual target mode centred on A4.", {V(P_MANUAL, 1), V(P_NOTE, 69), V(P_AMOUNT, 100), V(P_RETUNE, 10)}),
+      makePreset("Manual Root", "Manual", "Manual mode with a slow glide for held notes.", {V(P_MANUAL, 1), V(P_NOTE, 48), V(P_AMOUNT, 85), V(P_RETUNE, 35)}),
+  };
+  return presets;
+}
+
+inline int presetCount() { return static_cast<int>(factoryPresets().size()); }
+
+#undef V
+
+} // namespace tune

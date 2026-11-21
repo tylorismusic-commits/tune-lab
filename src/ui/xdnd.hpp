@@ -1,4 +1,4 @@
-// Bleed Out — minimal XDND drop target for preset files
+// Tune Lab — minimal XDND drop target for preset files
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Both the CLAP editor and the LV2 UI use an X11 window, so a small XDND
@@ -16,7 +16,7 @@
 #include <string>
 #include <utility>
 
-namespace bleed {
+namespace tune {
 
 class XdndDropTarget {
 public:
@@ -205,4 +205,4 @@ private:
   Atom uriList_ = 0;
 };
 
-} // namespace bleed
+} // namespace tune

@@ -1,4 +1,4 @@
-// Bleed Out — LV2 UI (X11 + Cairo)
+// Tune Lab — LV2 UI (X11 + Cairo)
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // The host owns the widget size.  On every allocation we letterbox the
@@ -33,7 +33,7 @@
 namespace {
 
 constexpr const char* kUiUri =
-    "https://github.com/tylorismusic-commits/bleed-out#ui";
+    "https://github.com/tylorismusic-commits/tune-lab#ui";
 constexpr uint32_t kFirstParam = 4;
 constexpr auto kFrameInterval = std::chrono::milliseconds(33);
 
@@ -42,10 +42,10 @@ struct Ui {
   LV2UI_Controller controller = nullptr;
   const LV2UI_Resize* hostResize = nullptr;
 
-  bleed::Shared shared;
-  bleed::Panel panel;
-  bleed::PanelState state;
-  bleed::XdndDropTarget xdnd;
+  tune::Shared shared;
+  tune::Panel panel;
+  tune::PanelState state;
+  tune::XdndDropTarget xdnd;
 
   Display* dpy = nullptr;
   Window win = 0;
@@ -54,25 +54,25 @@ struct Ui {
   cairo_t* cr = nullptr;
   cairo_format_t format = CAIRO_FORMAT_RGB24;
 
-  uint32_t width = bleed::kPanelWidth;
-  uint32_t height = bleed::kPanelHeight;
+  uint32_t width = tune::kPanelWidth;
+  uint32_t height = tune::kPanelHeight;
 
   bool dirty = true;
   std::chrono::steady_clock::time_point lastFrame{};
 
   // Largest uniform scale that fits the panel into the host allocation.
   double layoutScale() const {
-    const double sx = static_cast<double>(width) / bleed::kPanelWidth;
-    const double sy = static_cast<double>(height) / bleed::kPanelHeight;
+    const double sx = static_cast<double>(width) / tune::kPanelWidth;
+    const double sy = static_cast<double>(height) / tune::kPanelHeight;
     return std::min(sx, sy);
   }
 
   double offsetX() const {
-    return (static_cast<double>(width) - bleed::kPanelWidth * layoutScale()) * 0.5;
+    return (static_cast<double>(width) - tune::kPanelWidth * layoutScale()) * 0.5;
   }
 
   double offsetY() const {
-    return (static_cast<double>(height) - bleed::kPanelHeight * layoutScale()) * 0.5;
+    return (static_cast<double>(height) - tune::kPanelHeight * layoutScale()) * 0.5;
   }
 
   void rebuildSurfaces() {
@@ -157,11 +157,11 @@ struct Ui {
         XKeyEvent key = ev.xkey;
         const int n = XLookupString(&key, buf, sizeof(buf), &sym, nullptr);
         if (sym == XK_Return || sym == XK_KP_Enter) {
-          panel.textKey(shared, state, bleed::Panel::kTextEnter, 0);
+          panel.textKey(shared, state, tune::Panel::kTextEnter, 0);
         } else if (sym == XK_Escape) {
-          panel.textKey(shared, state, bleed::Panel::kTextEscape, 0);
+          panel.textKey(shared, state, tune::Panel::kTextEscape, 0);
         } else if (sym == XK_BackSpace) {
-          panel.textKey(shared, state, bleed::Panel::kTextBackspace, 0);
+          panel.textKey(shared, state, tune::Panel::kTextBackspace, 0);
         } else if (n > 0) {
           panel.textKey(shared, state, 0, buf[0]);
         }
@@ -186,7 +186,7 @@ struct Ui {
     }
 
     // Push changed controls to the host.
-    for (uint32_t i = 0; i < bleed::P_COUNT; ++i) {
+    for (uint32_t i = 0; i < tune::P_COUNT; ++i) {
       if (!shared.takeDirty(i)) {
         continue;
       }
@@ -202,7 +202,7 @@ struct Ui {
     cairo_paint(cr);
     cairo_translate(cr, offsetX(), offsetY());
     cairo_scale(cr, layoutScale(), layoutScale());
-    cairo_rectangle(cr, 0, 0, bleed::kPanelWidth, bleed::kPanelHeight);
+    cairo_rectangle(cr, 0, 0, tune::kPanelWidth, tune::kPanelHeight);
     cairo_clip(cr);
     panel.tick(shared, state);
     panel.draw(cr, shared, state);
@@ -264,8 +264,8 @@ LV2UI_Handle uiInstantiate(const LV2UI_Descriptor*, const char* /*pluginUri*/,
 
   const int screen = DefaultScreen(ui->dpy);
   const double initialScale =
-      scaleHint && *scaleHint > 0.0f ? bleed::clampScale(*scaleHint) : 1.0;
-  const bleed::UiSize initial = bleed::sizeForScale(initialScale);
+      scaleHint && *scaleHint > 0.0f ? tune::clampScale(*scaleHint) : 1.0;
+  const tune::UiSize initial = tune::sizeForScale(initialScale);
   ui->width = initial.width;
   ui->height = initial.height;
 
@@ -286,23 +286,23 @@ LV2UI_Handle uiInstantiate(const LV2UI_Descriptor*, const char* /*pluginUri*/,
       ui->dirty = true;
     }
   });
-  XStoreName(ui->dpy, ui->win, "Bleed Out");
+  XStoreName(ui->dpy, ui->win, "Tune Lab");
   XMapRaised(ui->dpy, ui->win);
 
   // suil derives the host widget's minimum and maximum size from the X11
   // size hints.  Without PMinSize the minimum becomes the current window size,
   // so the plugin window could only ever grow.
   {
-    const bleed::UiSize minSize = bleed::sizeForScale(bleed::kMinUiScale);
-    const bleed::UiSize maxSize = bleed::sizeForScale(bleed::kMaxUiScale);
+    const tune::UiSize minSize = tune::sizeForScale(tune::kMinUiScale);
+    const tune::UiSize maxSize = tune::sizeForScale(tune::kMaxUiScale);
     XSizeHints hints{};
     hints.flags = PMinSize | PMaxSize | PBaseSize | PWinGravity;
     hints.min_width = static_cast<int>(minSize.width);
     hints.min_height = static_cast<int>(minSize.height);
     hints.max_width = static_cast<int>(maxSize.width);
     hints.max_height = static_cast<int>(maxSize.height);
-    hints.base_width = bleed::kPanelWidth;
-    hints.base_height = bleed::kPanelHeight;
+    hints.base_width = tune::kPanelWidth;
+    hints.base_height = tune::kPanelHeight;
     hints.win_gravity = NorthWestGravity;
     XSetWMNormalHints(ui->dpy, ui->win, &hints);
   }
@@ -355,13 +355,13 @@ void uiPortEvent(LV2UI_Handle handle, uint32_t port, uint32_t size,
     return;
   }
   const float v = *static_cast<const float*>(buffer);
-  if (port >= kFirstParam && port < kFirstParam + bleed::P_COUNT) {
+  if (port >= kFirstParam && port < kFirstParam + tune::P_COUNT) {
     ui->shared.setFromHost(port - kFirstParam, static_cast<double>(v));
     ui->dirty = true;
     return;
   }
   // The meter ports follow the parameter block.
-  constexpr uint32_t kMeterBase = kFirstParam + bleed::P_COUNT;
+  constexpr uint32_t kMeterBase = kFirstParam + tune::P_COUNT;
   switch (port) {
     case kMeterBase: ui->shared.inPeakLDb.store(v); break;
     case kMeterBase + 1: ui->shared.inPeakRDb.store(v); break;
@@ -369,10 +369,12 @@ void uiPortEvent(LV2UI_Handle handle, uint32_t port, uint32_t size,
     case kMeterBase + 3: ui->shared.outPeakRDb.store(v); break;
     case kMeterBase + 4: ui->shared.inPeakDb.store(v); break;
     case kMeterBase + 5: ui->shared.outPeakDb.store(v); break;
-    case kMeterBase + 6: ui->shared.grDb.store(v); break;
-    case kMeterBase + 7: ui->shared.detectorDb.store(v); break;
-    case kMeterBase + 8: ui->shared.gate.store(v); break;
-    case kMeterBase + 9: ui->shared.ghostActive.store(v > 0.5f); break;
+    case kMeterBase + 6: ui->shared.detectedHz.store(v); break;
+    case kMeterBase + 7: ui->shared.detectedMidi.store(v); break;
+    case kMeterBase + 8: ui->shared.targetMidi.store(v); break;
+    case kMeterBase + 9: ui->shared.cents.store(v); break;
+    case kMeterBase + 10: ui->shared.confidence.store(v); break;
+    case kMeterBase + 11: ui->shared.correctionCents.store(v); break;
     default: break;
   }
 }

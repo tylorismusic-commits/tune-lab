@@ -1,3 +1,8 @@
 build/
 build-*/
 *.o
+
+# local build backups and listening demos
+backups/
+demos/
+third_party/onnxruntime/
