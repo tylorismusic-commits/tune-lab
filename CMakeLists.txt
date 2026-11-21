@@ -32,14 +32,77 @@ find_package(Threads REQUIRED)
 pkg_check_modules(LV2 REQUIRED IMPORTED_TARGET lv2)
 pkg_check_modules(CAIRO REQUIRED IMPORTED_TARGET cairo)
 pkg_check_modules(FREETYPE REQUIRED IMPORTED_TARGET freetype2)
-pkg_check_modules(X11 REQUIRED IMPORTED_TARGET x11)
+# The Linux editor hosts are X11; macOS builds the CLAP with a Cocoa view.
+option(SUITE_NO_X11 "Skip X11 editor targets (portable subset)" OFF)
+if(APPLE OR SUITE_NO_X11)
+  set(SUITE_X11 OFF)
+else()
+  pkg_check_modules(X11 REQUIRED IMPORTED_TARGET x11)
+  set(SUITE_X11 ON)
+endif()
 pkg_check_modules(RUBBERBAND REQUIRED IMPORTED_TARGET rubberband)
 
 set(TUNE_UI_SOURCES src/ui/panel.cpp)
 
+set(TUNE_RESOURCE_FILES
+  "${CMAKE_SOURCE_DIR}/assets/fonts/Jost-ExtraBold.ttf"
+  "${CMAKE_SOURCE_DIR}/assets/fonts/OFL.txt")
+
 # ---------------------------------------------------------------------------
-# CLAP plugin: three pages, one X11/Cairo editor.
+# CLAP plugin: one cairo editor (X11 on Linux, Cocoa on macOS).
 # ---------------------------------------------------------------------------
+if(APPLE)
+enable_language(OBJCXX)
+add_library(tune_lab MODULE
+  src/clap/tune_lab_clap.cpp
+  ${TUNE_UI_SOURCES}
+  src/ui/cocoa_view.mm)
+target_include_directories(tune_lab PRIVATE
+  "${CMAKE_SOURCE_DIR}/src"
+  "${CMAKE_SOURCE_DIR}/third_party/clap/include"
+  ${CAIRO_INCLUDE_DIRS})
+target_compile_definitions(tune_lab PRIVATE SUITE_MACOS_COCOA=1)
+target_compile_options(tune_lab PRIVATE -fobjc-arc)
+target_link_libraries(tune_lab PRIVATE
+  PkgConfig::CAIRO PkgConfig::FREETYPE PkgConfig::RUBBERBAND
+  "-framework Cocoa" "-framework CoreGraphics" "-framework QuartzCore"
+  Threads::Threads ${CMAKE_DL_LIBS})
+target_compile_features(tune_lab PRIVATE cxx_std_17)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(tune_lab PRIVATE -Wall -Wextra -fvisibility=hidden)
+endif()
+set_target_properties(tune_lab PROPERTIES
+  PREFIX ""
+  OUTPUT_NAME "TuneLab"
+  SUFFIX ".dylib"
+  LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/macos")
+
+set(TUNE_CLAP_BUNDLE "${CMAKE_BINARY_DIR}/clap/TuneLab.clap")
+find_program(DYLIBBUNDLER dylibbundler)
+add_custom_target(tune_lab_bundle ALL
+  COMMAND ${CMAKE_COMMAND} -E remove_directory "${TUNE_CLAP_BUNDLE}"
+  COMMAND ${CMAKE_COMMAND} -E make_directory
+          "${TUNE_CLAP_BUNDLE}/Contents/MacOS"
+  COMMAND ${CMAKE_COMMAND} -E copy
+          "$<TARGET_FILE:tune_lab>"
+          "${TUNE_CLAP_BUNDLE}/Contents/MacOS/TuneLab"
+  COMMAND ${CMAKE_COMMAND} -E copy
+          "${CMAKE_SOURCE_DIR}/packaging/macos/Info.plist"
+          "${TUNE_CLAP_BUNDLE}/Contents/Info.plist"
+  COMMAND ${CMAKE_COMMAND} -E make_directory
+          "${TUNE_CLAP_BUNDLE}/Contents/Resources/TuneLab.resources"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${TUNE_RESOURCE_FILES}
+          "${TUNE_CLAP_BUNDLE}/Contents/Resources/TuneLab.resources/"
+  DEPENDS tune_lab ${TUNE_RESOURCE_FILES})
+if(DYLIBBUNDLER)
+  add_custom_command(TARGET tune_lab_bundle POST_BUILD
+    COMMAND "${DYLIBBUNDLER}" -od -b
+            -x "${TUNE_CLAP_BUNDLE}/Contents/MacOS/TuneLab"
+            -d "${TUNE_CLAP_BUNDLE}/Contents/Frameworks"
+            -p "@loader_path/../Frameworks")
+endif()
+install(DIRECTORY "${TUNE_CLAP_BUNDLE}" DESTINATION "${CLAP_DIR}")
+elseif(SUITE_X11)
 add_library(tune_lab MODULE
   src/clap/tune_lab_clap.cpp
   ${TUNE_UI_SOURCES})
@@ -59,10 +122,6 @@ set_target_properties(tune_lab PROPERTIES
   SUFFIX ".clap"
   LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/clap")
 
-set(TUNE_RESOURCE_FILES
-  "${CMAKE_SOURCE_DIR}/assets/fonts/Jost-ExtraBold.ttf"
-  "${CMAKE_SOURCE_DIR}/assets/fonts/OFL.txt")
-
 add_custom_target(tune_lab_bundle ALL
   COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/clap/TuneLab.resources"
   COMMAND ${CMAKE_COMMAND} -E copy_if_different ${TUNE_RESOURCE_FILES}
@@ -72,6 +131,7 @@ add_custom_target(tune_lab_bundle ALL
 install(TARGETS tune_lab LIBRARY DESTINATION "${CLAP_DIR}")
 install(FILES ${TUNE_RESOURCE_FILES}
         DESTINATION "${CLAP_DIR}/TuneLab.resources")
+endif()  # APPLE / SUITE_X11
 
 # ---------------------------------------------------------------------------
 # Tests and tools
@@ -109,6 +169,7 @@ set_target_properties(tune_lab_lv2 PROPERTIES
   OUTPUT_NAME "tune_lab"
   LIBRARY_OUTPUT_DIRECTORY "${LV2_BUNDLE_DIR}")
 
+if(SUITE_X11)
 add_library(tune_lab_lv2_ui MODULE src/ui/lv2_ui.cpp ${TUNE_UI_SOURCES})
 target_include_directories(tune_lab_lv2_ui PRIVATE
   "${CMAKE_SOURCE_DIR}/src" "${CMAKE_SOURCE_DIR}/third_party/clap/include")
@@ -141,9 +202,13 @@ add_custom_target(dist
   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
   DEPENDS tune_lab_lv2_bundle tune_lab_bundle
   COMMENT "Packing tune-lab-${PROJECT_VERSION}")
+endif()  # SUITE_X11
 
-install(TARGETS tune_lab_lv2 tune_lab_lv2_ui
-        LIBRARY DESTINATION "${LV2_DIR}/tune-lab.lv2")
+install(TARGETS tune_lab_lv2 LIBRARY DESTINATION "${LV2_DIR}/tune-lab.lv2")
+if(SUITE_X11)
+  install(TARGETS tune_lab_lv2_ui
+          LIBRARY DESTINATION "${LV2_DIR}/tune-lab.lv2")
+endif()
 install(FILES
   lv2/manifest.ttl
   lv2/tune_lab.ttl
