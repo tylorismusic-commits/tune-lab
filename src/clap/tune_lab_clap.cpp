@@ -444,19 +444,6 @@ struct Plugin {
   std::atomic<bool> active{false};
 };
 
-const clap_plugin_descriptor_t kDescriptor = {
-    CLAP_VERSION,
-    kPluginId,
-    kPluginName,
-    kVendor,
-    "https://github.com/tylorismusic-commits/tune-lab",
-    "",
-    "",
-    kVersion,
-    "Monophonic vocal tuner with real-time and manual correction.",
-    nullptr,
-};
-
 const char* const kFeatures[] = {CLAP_PLUGIN_FEATURE_AUDIO_EFFECT,
                                  CLAP_PLUGIN_FEATURE_GATE, nullptr};
 
@@ -600,6 +587,19 @@ void paramsFlush(const clap_plugin_t* p, const clap_input_events_t* in,
 const clap_plugin_params_t kParamsExt = {
     paramsCount, paramsInfo, paramsValue, paramsValueToText, paramsTextToValue,
     paramsFlush,
+};
+
+const clap_plugin_descriptor_t kDescriptor = {
+    CLAP_VERSION,
+    kPluginId,
+    kPluginName,
+    kVendor,
+    "https://github.com/tylorismusic-commits/tune-lab",
+    "",
+    "",
+    kVersion,
+    "Monophonic vocal tuner with real-time and manual correction.",
+    kFeatures,
 };
 
 // --- State ------------------------------------------------------------------
