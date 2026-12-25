@@ -28,8 +28,8 @@ jobs:
 
       - name: Toolchain
         run: |
-          brew install cmake pkg-config cairo freetype lv2 lilv rubberband dylibbundler
-          pkg-config --modversion cairo lv2 rubberband
+          brew install cmake pkg-config cairo freetype rubberband dylibbundler
+          pkg-config --modversion cairo freetype2 rubberband
           cmake --version | head -1
 
       - name: Configure
@@ -173,8 +173,8 @@ jobs:
           HOMEBREW_NO_INSTALL_CLEANUP: 1
           HOMEBREW_NO_ANALYTICS: 1
         run: |
-          brew install cmake pkg-config cairo freetype lv2 lilv rubberband dylibbundler
-          pkg-config --modversion cairo lv2 rubberband
+          brew install cmake pkg-config cairo freetype rubberband dylibbundler
+          pkg-config --modversion cairo freetype2 rubberband
           cmake --version | head -1
 
       - name: Configure
