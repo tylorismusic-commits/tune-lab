@@ -256,6 +256,31 @@ target_include_directories(tune_ui_preview PRIVATE "${CMAKE_SOURCE_DIR}/src")
 target_link_libraries(tune_ui_preview PRIVATE PkgConfig::CAIRO PkgConfig::FREETYPE)
 target_compile_features(tune_ui_preview PRIVATE cxx_std_17)
 
+# REAPER TCP/MCP embedded mini display: headless layout/paint/interaction
+# checks plus the live CLAP extension through dlopen.
+add_executable(tune_embedded_test test/test_embedded.cpp)
+target_include_directories(tune_embedded_test PRIVATE
+  "${CMAKE_SOURCE_DIR}/src"
+  "${CMAKE_SOURCE_DIR}/third_party/clap/include")
+target_link_libraries(tune_embedded_test PRIVATE
+  PkgConfig::CAIRO PkgConfig::FREETYPE ${CMAKE_DL_LIBS})
+target_compile_features(tune_embedded_test PRIVATE cxx_std_17)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+  target_compile_options(tune_embedded_test PRIVATE -Wall -Wextra)
+endif()
+if(TARGET tune_lab_bundle)
+  add_dependencies(tune_embedded_test tune_lab_bundle)
+endif()
+if(SUITE_X11)
+  add_test(NAME tune_embedded
+    COMMAND tune_embedded_test
+            "${CMAKE_BINARY_DIR}/clap/TuneLab.clap"
+            "${CMAKE_SOURCE_DIR}/assets/fonts")
+else()
+  add_test(NAME tune_embedded
+    COMMAND tune_embedded_test "" "${CMAKE_SOURCE_DIR}/assets/fonts")
+endif()
+
 # ---------------------------------------------------------------------------
 # LV2 build: same DSP and panel as the CLAP, exposed as an LV2 plugin + X11 UI.
 # ---------------------------------------------------------------------------

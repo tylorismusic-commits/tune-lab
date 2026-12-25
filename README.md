@@ -1,6 +1,6 @@
 # Tune Lab
 
-**Version 0.1.0-alpha.1** · GPL-3.0-or-later · internal prototype.
+**Version 0.1.2-alpha.1** · GPL-3.0-or-later · internal prototype.
 
 A small monophonic vocal tuner built in the Suite visual language. It is a
 test bed for the tuning engine planned for Vocal Suite.
@@ -67,6 +67,26 @@ Offline checks on synthetic tones and a 20 s 48 kHz vocal take:
 
 Listening files are in `demos/`. Each file plays dry first, then wet, with a
 short gap. The `.wav` files are 48 kHz stereo.
+
+## REAPER TCP mini display
+
+In REAPER, right-click Tune Lab in the FX list (or its title bar) and choose
+**Show embedded UI in TCP** for a short, wide live strip in the track panel.
+The strip requests an 8:1 slot (minimum 220 × 56 px, up to 1800 × 220 px) and
+shows, left to right: power, Key and Scale pills, CORRECT, the large detected
+note with its tuning readout, live pitch and correction-shift meters, and the
+four core macros (Amount, Retune, Tolerance, Mix).  Key/Scale/CORRECT pills
+cycle or toggle on click; drag the macro knobs or use the wheel to adjust them.
+The labels and readouts come from Tune Lab's own `value_text` formatters and
+the same Jost ExtraBold face, palette and pill/knob styling as the main panel.
+Double-click anywhere on the strip to open the full editor in a floating
+window (on X11 it is a root-window editor; on macOS REAPER opens it).
+
+If REAPER places the plug-in in the mixer instead (**Show embedded UI in
+MCP**), or the slot is taller than it is wide, a compact vertical fallback
+with the same controls is used rather than a broken strip.  Very narrow TCP
+widths use a compact two-row horizontal arrangement before falling back to
+vertical.
 
 ## Status
 

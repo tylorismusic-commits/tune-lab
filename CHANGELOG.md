@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.1.2-alpha.1 — 2026-12-25
 
+- Added a dedicated REAPER TCP mini display (`cockos.reaper_embedui`): a short,
+  wide live strip with power, Key/Scale, CORRECT, detected note, tuning and
+  correction meters, and draggable Amount / Retune / Tolerance / Mix controls.
+  It reuses Tune Lab's palette, Jost font and `value_text` formatting, opens
+  the full editor on double-click anywhere, keeps a compact two-row layout at
+  narrow TCP widths, and falls back to a vertical layout for MCP slots.
 - MIDI note control is now opt-in (a **MIDI** toggle, off by default).  Any
   note arriving on the track used to switch the plug-in to Manual and retarget
   it; it now ignores notes unless the toggle is on.
